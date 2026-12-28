@@ -518,6 +518,22 @@ function BottomBar({
             style={{ flexShrink: 0, padding: '.35em', marginLeft: 4, opacity: isFileOpened ? 1 : 0.3, cursor: isFileOpened ? 'pointer' : 'default', color: isFileOpened ? primaryTextColor : undefined }}
             onClick={() => isFileOpened && endocare.removeBlackSections()}
           />
+
+          {/*
+            Upstream keeps this behind the advanced view, together with the
+            waveform and thumbnail toggles. Keyframes are where a lossless cut
+            can actually land, so whoever is checking a cut needs it without
+            first discovering a view switch.
+          */}
+          {hasVideo && (
+            <FaKey
+              size={14}
+              role="button"
+              title={actionTitle(t('Show keyframes'), 'toggleShowKeyframes')}
+              style={{ flexShrink: 0, padding: '.35em', marginLeft: 4, color: keyframesEnabled ? primaryTextColor : undefined }}
+              onClick={toggleShowKeyframes}
+            />
+          )}
         </div>
 
         <div style={{ flexGrow: 1 }} />
