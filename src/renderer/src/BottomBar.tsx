@@ -552,29 +552,31 @@ function BottomBar({
           />
         )}
 
-        {!simpleMode && (
-          <FaCaretLeft
-            style={{ flexShrink: 0, marginLeft: -6, marginRight: -4 }}
-            size={28}
-            role="button"
-            title={t('Back {{seconds}} seconds', { seconds: reviewSeekSeconds })}
-            onClick={() => endocare.seekRelSeconds(-reviewSeekSeconds)}
-          />
-        )}
+        {/*
+          Endocare: shown in the simple view as well. Upstream hides these
+          because they were frame-stepping, which only matters when placing a
+          cut. They now seek seconds, which is exactly what the simple view is
+          for.
+        */}
+        <FaCaretLeft
+          style={{ flexShrink: 0, marginLeft: -6, marginRight: -4 }}
+          size={28}
+          role="button"
+          title={t('Back {{seconds}} seconds', { seconds: reviewSeekSeconds })}
+          onClick={() => endocare.seekRelSeconds(-reviewSeekSeconds)}
+        />
 
         <div title={actionTitle(t('Play/pause'), 'togglePlayResetSpeed')} role="button" onClick={() => togglePlay()} style={{ ...playStyle, margin: '.1em .1em 0 .2em', background: primaryColor }}>
           <PlayPause style={{ fontSize: '.9em' }} />
         </div>
 
-        {!simpleMode && (
-          <FaCaretRight
-            style={{ flexShrink: 0, marginRight: -6, marginLeft: -4 }}
-            size={28}
-            role="button"
-            title={t('Forward {{seconds}} seconds', { seconds: reviewSeekSeconds })}
-            onClick={() => endocare.seekRelSeconds(reviewSeekSeconds)}
-          />
-        )}
+        <FaCaretRight
+          style={{ flexShrink: 0, marginRight: -6, marginLeft: -4 }}
+          size={28}
+          role="button"
+          title={t('Forward {{seconds}} seconds', { seconds: reviewSeekSeconds })}
+          onClick={() => endocare.seekRelSeconds(reviewSeekSeconds)}
+        />
 
         {keyframesEnabled && (
           <IoMdKey

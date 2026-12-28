@@ -41,7 +41,7 @@ const { ffmpeg: { blackDetect, silenceDetect } } = remote.require('./index.js');
 
 const offsetSegments = (segments: DefiniteSegmentBase[], offset: number) => segments.map((s) => ({ start: s.start + offset, end: s.end + offset }));
 
-function useSegments({ filePath, workingRef, setWorking, setProgress, videoStream, fileDuration, getRelevantTime, maxLabelLength, checkFileOpened, invertCutSegments, segmentsToChaptersOnly, timecodePlaceholder, parseTimecode, appendFfmpegCommandLog, fileDurationNonZero, mainFileMeta, seekAbs, activeVideoStreamIndex, activeAudioStreamIndexes, handleError, showGenericDialog, simpleMode, ffmpegHwaccel }: {
+function useSegments({ filePath, workingRef, setWorking, setProgress, videoStream, fileDuration, getRelevantTime, maxLabelLength, checkFileOpened, invertCutSegments, segmentsToChaptersOnly, timecodePlaceholder, parseTimecode, appendFfmpegCommandLog, fileDurationNonZero, mainFileMeta, seekAbs, activeVideoStreamIndex, activeAudioStreamIndexes, handleError, showGenericDialog, simpleMode, ffmpegHwaccel, setAutoMerge }: {
   filePath?: string | undefined,
   workingRef: RefObject<boolean>,
   setWorking: (w: { text: string, abortController?: AbortController } | undefined) => void,
@@ -65,6 +65,8 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
   showGenericDialog: ShowGenericDialog,
   simpleMode: boolean,
   ffmpegHwaccel: FfmpegHwAccel,
+  /** Endocare: autocut turns this on, so removing black yields one video. */
+  setAutoMerge: (a: boolean) => void,
 }) {
   type ParameterDialogParameters = Record<string, string>;
   const { t } = useTranslation();
@@ -369,10 +371,14 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
       loadCutSegments({ segments: keep, append: false, clampDuration: duration });
       seekAbs(keep[0]!.start);
 
+      // Without this the export writes one file per kept piece, which is not
+      // what "remove the black parts" means to anyone.
+      if (keep.length > 1) setAutoMerge(true);
+
       const removed = duration - totalDuration(keep);
       toast.fire({
         icon: 'success',
-        text: i18n.t('Removed {{removed}} s of black in {{count}} place(s). Export to write the result.', {
+        text: i18n.t('Removed {{removed}} s of black in {{count}} place(s). Press Export to write the cleaned video.', {
           removed: Math.round(removed),
           count: blackRanges.length,
         }),
@@ -383,7 +389,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
       setWorking(undefined);
       setProgress(undefined);
     }
-  }, [filePath, workingRef, fileDurationNonZero, setWorking, setProgress, activeVideoStreamIndex, ffmpegHwaccel, appendFfmpegCommandLog, loadCutSegments, seekAbs, handleError]);
+  }, [filePath, workingRef, fileDurationNonZero, setWorking, setProgress, activeVideoStreamIndex, ffmpegHwaccel, appendFfmpegCommandLog, loadCutSegments, seekAbs, setAutoMerge, handleError]);
 
   const detectSilentScenes = useCallback(async () => {
     const { start, end } = currentCutSegOrWholeTimeline;
