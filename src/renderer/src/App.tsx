@@ -35,6 +35,9 @@ import TopMenu from './TopMenu';
 import ProcedureBar from './endocare/ProcedureBar';
 import useProcedureLaunch from './endocare/useProcedureLaunch';
 import useProcedureOutputDir from './endocare/useProcedureOutputDir';
+import CapturePanel from './endocare/CapturePanel';
+import type { Capture } from './endocare/captures';
+import { addCapture as addCaptureToList, removeCapture as removeCaptureFromList } from './endocare/captures';
 import LastCommands from './LastCommands';
 import StreamsSelector from './StreamsSelector';
 import SegmentList from './SegmentList';
@@ -220,6 +223,9 @@ function App() {
   // launch never has to guard against interrupting one.
   const procedureLaunch = useProcedureLaunch();
   useProcedureOutputDir({ storagePath: procedureLaunch.procedure?.storagePath, setCustomOutDir });
+  // Stills captured while reviewing, shown beside the player like VisualScopy.
+  const [captures, setCaptures] = useState<Capture[]>([]);
+  const removeCapture = useCallback((path: string) => setCaptures((existing) => removeCaptureFromList(existing, path)), []);
 
   const { videoRef, videoContainerRef, playbackRate, setPlaybackRate, outputPlaybackRate, setOutputPlaybackRate, commandedTime, seekAbs, playingRef, getRelevantTime, setPlaying, onSeeked, relevantTime, onStartPlaying, setCommandedTime, setOutputPlaybackRateState, commandedTimeRef, onStopPlaying, onVideoAbort, playerTime, setPlayerTime, playbackMode, setPlaybackMode, playbackModeRef, playing, play, pause, seekRel } = useVideo({ filePath });
   const { timecodePlaceholder, formatTimecode, parseTimecode, getFrameCount, promptTimecode } = useTimecode({ detectedFps, timecodeFormat, showGenericDialog });
@@ -1300,6 +1306,8 @@ function App() {
         const outPath = usingFfmpeg
           ? await captureFrameFromFfmpeg({ customOutDir, filePath, time: currentTime, captureFormat, quality: captureFrameQuality })
           : await captureFrameFromTag({ customOutDir, filePath, time: currentTime, captureFormat, quality: captureFrameQuality, video });
+
+        setCaptures((existing) => addCaptureToList(existing, { path: outPath, time: currentTime }));
 
         if (simpleMode && !prefersReducedMotion) shootConfetti();
         if (!hideAllNotifications) openExportFinishedDialog({ filePath: outPath, children: <div style={{ wordWrap: 'break-word' }}>{i18n.t('Screenshot captured to:')} {outPath}</div> });
@@ -2708,6 +2716,16 @@ function App() {
                       />
                     )}
                   </AnimatePresence>
+
+                  {isFileOpened && captures.length > 0 && (
+                    <CapturePanel
+                      captures={captures}
+                      toFileUrl={(path) => pathToFileURL(path).href}
+                      onSeek={seekAbs}
+                      onRemove={removeCapture}
+                      formatTime={(seconds) => formatTimecode({ seconds, shorten: true })}
+                    />
+                  )}
                 </div>
 
                 <div style={bottomStyle}>

@@ -1,8 +1,8 @@
 {
-  "name": "lossless-cut",
-  "productName": "LosslessCut",
+  "name": "endocare-video-editor",
+  "productName": "ENDOCARE Video Editor",
   "desktopName": "losslesscut.desktop",
-  "description": "The swiss army knife of lossless video/audio editing",
+  "description": "Endoscopy procedure video editor for ENDOCARE clinical reporting",
   "copyright": "Copyright © 2026 ${author}",
   "version": "3.70.3",
   "main": "./out/main/index.js",
@@ -174,7 +174,7 @@
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true
     },
-    "appId": "no.mifi.losslesscut",
+    "appId": "org.endocare.videoeditor",
     "afterPack": "./script/afterPack.ts",
     "artifactName": "${productName}-${os}-${arch}.${ext}",
     "extraResources": [

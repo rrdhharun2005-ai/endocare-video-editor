@@ -16,6 +16,10 @@ export function getAboutPanelOptions() {
     isStoreBuild ? homepageUrl : githubUrl,
     '',
     `${t('Copyright')} © 2016-${copyrightYear} Mikael Finstad ❤️ 🇳🇴`,
+    '',
+    // GPL-2.0-only requires that modified versions say so, and the upstream
+    // copyright above must stay. Do not remove either line.
+    t('Based on LosslessCut, modified for ENDOCARE. Licensed under GPL-2.0-only.'),
   ];
 
   const aboutPanelOptions: AboutPanelOptionsOptions = {
