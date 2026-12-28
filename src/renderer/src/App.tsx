@@ -32,6 +32,8 @@ import { UserSettingsContext, SegColorsContext, AppContext } from './contexts';
 import NoFileLoaded from './NoFileLoaded';
 import MediaSourcePlayer from './MediaSourcePlayer';
 import TopMenu from './TopMenu';
+import ProcedureBar from './endocare/ProcedureBar';
+import useProcedureLaunch from './endocare/useProcedureLaunch';
 import LastCommands from './LastCommands';
 import StreamsSelector from './StreamsSelector';
 import SegmentList from './SegmentList';
@@ -212,6 +214,11 @@ function App() {
   const mainVideoStyle = useMemo<CSSProperties>(() => ({ ...videoStyle, objectFit: videoFit }), [videoFit]);
 
   const { working, setWorking, workingRef, abortWorking } = useLoading();
+  // Endocare: the patient and procedure handed over by the parent app.
+  // `recording` stays false until the channel recorder exists; until then a
+  // launch never has to guard against interrupting one.
+  const procedureLaunch = useProcedureLaunch();
+
   const { videoRef, videoContainerRef, playbackRate, setPlaybackRate, outputPlaybackRate, setOutputPlaybackRate, commandedTime, seekAbs, playingRef, getRelevantTime, setPlaying, onSeeked, relevantTime, onStartPlaying, setCommandedTime, setOutputPlaybackRateState, commandedTimeRef, onStopPlaying, onVideoAbort, playerTime, setPlayerTime, playbackMode, setPlaybackMode, playbackModeRef, playing, play, pause, seekRel } = useVideo({ filePath });
   const { timecodePlaceholder, formatTimecode, parseTimecode, getFrameCount, promptTimecode } = useTimecode({ detectedFps, timecodeFormat, showGenericDialog });
   const { loadSubtitle, subtitlesByStreamId, setSubtitlesByStreamId } = useSubtitles();
@@ -2541,6 +2548,7 @@ function App() {
           <SegColorsContext value={segColorsContext}>
             <UserSettingsContext value={userSettingsContext}>
               <div className={rootClass} style={rootStyle} id="app-root">
+                <ProcedureBar {...procedureLaunch} />
                 <TopMenu
                   filePath={filePath}
                   fileFormat={fileFormat}

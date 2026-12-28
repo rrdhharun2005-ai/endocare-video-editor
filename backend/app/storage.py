@@ -90,8 +90,12 @@ def patient_dir_name(mrn: str, display_name: str | None = None) -> str:
             f"MRN {mrn!r} contains no characters usable in a directory name"
         )
 
+    # Many HIS systems already prefix the MRN, which would otherwise produce
+    # a directory called "mrn-mrn-000123". These folders get browsed by hand.
+    stem = mrn_slug if mrn_slug.startswith("mrn-") else f"mrn-{mrn_slug}"
+
     name_slug = slugify(display_name or "", max_length=40)
-    return f"mrn-{mrn_slug}__{name_slug}" if name_slug else f"mrn-{mrn_slug}"
+    return f"{stem}__{name_slug}" if name_slug else stem
 
 
 def procedure_dir_name(started_at: datetime, procedure_id: str) -> str:

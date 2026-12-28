@@ -78,6 +78,15 @@ class TestPatientDirName:
         after = patient_dir_name("000123", "John Doe")
         assert before.split("__")[0] == after.split("__")[0]
 
+    def test_does_not_repeat_an_mrn_prefix_the_source_already_has(self):
+        # HIS often supplies "MRN-000123"; "mrn-mrn-000123" reads badly to
+        # anyone browsing the storage.
+        assert patient_dir_name("MRN-000123") == "mrn-000123"
+        assert patient_dir_name("MRN-000123", "Doe") == "mrn-000123__doe"
+
+    def test_still_prefixes_a_bare_numeric_mrn(self):
+        assert patient_dir_name("000123") == "mrn-000123"
+
     def test_rejects_an_mrn_with_no_usable_characters(self):
         with pytest.raises(UnsafePathError):
             patient_dir_name("///")

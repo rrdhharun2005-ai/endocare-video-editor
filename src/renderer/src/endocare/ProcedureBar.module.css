@@ -1,0 +1,46 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.35em 0.8em;
+  font-size: 0.85em;
+  background: var(--gray3);
+  border-bottom: 1px solid var(--gray6);
+}
+
+.patient {
+  font-weight: 600;
+}
+
+.meta {
+  color: var(--gray11);
+}
+
+.channels {
+  display: flex;
+  gap: 0.4em;
+  margin-left: auto;
+}
+
+.channel {
+  padding: 0.1em 0.5em;
+  border-radius: 0.3em;
+  background: var(--gray5);
+  color: var(--gray12);
+}
+
+.problem {
+  background: var(--red3);
+  color: var(--red11);
+  border-bottom: 1px solid var(--red6);
+}
+
+.dismiss {
+  margin-left: auto;
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}

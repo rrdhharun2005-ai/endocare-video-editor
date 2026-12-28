@@ -25,6 +25,8 @@ import { downloadChromeExtension } from 'electron-devtools-installer/dist/downlo
 import mitt from 'mitt';
 
 import logger from './logger.js';
+import { handleSecondInstance, handleStartup, registerProtocol } from './endocare/protocol.js';
+import type { ProcedureLaunchRequest } from '../common/endocare/types.js';
 import menu from './menu.js';
 import * as configStore from './configStore.js';
 import { isLinux, isWindows, isMac, platform, arch, pathExists, resolveCliFileArgs, parseCliKeyboardActionArgs, parseSettingsJson } from './util.js';
@@ -67,6 +69,8 @@ if (isWindows) {
 }
 
 let filesToOpen: string[] = [];
+let procedureToOpen: ProcedureLaunchRequest | undefined;
+let launchErrorToReport: string | undefined;
 
 // Keep a global reference of the window object, if you don't, the window will
 // be closed automatically when the JavaScript object is garbage collected.
@@ -77,6 +81,8 @@ let rendererReady = false;
 let newVersion: string | undefined;
 
 const openFiles = (paths: string[]) => mainWindow!.webContents.send('openFiles', paths);
+const openProcedure = (request: ProcedureLaunchRequest) => mainWindow!.webContents.send('endocareOpenProcedure', request);
+const sendLaunchError = (message: string) => mainWindow!.webContents.send('endocareLaunchError', message);
 
 let apiActionRequestsId = 0;
 const apiActionRequests = new Map<number, () => void>();
@@ -252,6 +258,25 @@ async function changeLanguage(language: string | null) {
   }
 }
 
+// A launch request from the parent app can arrive before the renderer is
+// listening, exactly like files named on the command line, so it is deferred
+// the same way.
+function openProcedureEventually(request: ProcedureLaunchRequest) {
+  if (rendererReady) openProcedure(request);
+  else procedureToOpen = request;
+}
+
+function reportLaunchError(message: string) {
+  if (rendererReady) sendLaunchError(message);
+  else launchErrorToReport = message;
+}
+
+const endocareProtocolOptions = {
+  onLaunch: openProcedureEventually,
+  onLaunchError: reportLaunchError,
+  getMainWindow: () => mainWindow ?? undefined,
+};
+
 function openFilesEventually(paths: string[]) {
   if (rendererReady) openFiles(paths);
   else filesToOpen = paths;
@@ -330,6 +355,9 @@ async function init() {
 
       logger.info('second-instance', argv2);
 
+      // A launch URL from the parent app is not a file to open.
+      if (handleSecondInstance(parsedAdditionalData.data.argv, endocareProtocolOptions)) return;
+
       const { keyboardAction } = argv2;
       if (keyboardAction) {
         try {
@@ -356,6 +384,14 @@ async function init() {
     ipcMain.on('renderer-ready', () => {
       rendererReady = true;
       if (filesToOpen.length > 0) openFiles(filesToOpen);
+      if (procedureToOpen) {
+        openProcedure(procedureToOpen);
+        procedureToOpen = undefined;
+      }
+      if (launchErrorToReport != null) {
+        sendLaunchError(launchErrorToReport);
+        launchErrorToReport = undefined;
+      }
     });
 
     // Mac OS open with LosslessCut
@@ -396,10 +432,15 @@ async function init() {
     configStore.onDidChange('theme', (theme) => { nativeTheme.themeSource = theme; });
     nativeTheme.on('updated', () => mainWindow?.setBackgroundColor(getBackgroundColor()));
 
+    registerProtocol();
+    // True when the app was started by the parent app's Video Editor button.
+    // The URL must then not also be treated as a file path.
+    const startedByParentApp = handleStartup(endocareProtocolOptions);
+
     logger.info('CLI arguments', argv);
     if (argv['keyboardAction']) logger.warn('--keyboard-action only works with an already running instance (and "Allow multiple instances" disabled), ignoring it and its arguments');
     // Only if no files to open already (open-file might have already added some files)
-    else if (filesToOpen.length === 0) filesToOpen = argv._.map(String);
+    else if (!startedByParentApp && filesToOpen.length === 0) filesToOpen = argv._.map(String);
     const { settingsJson } = argv;
 
     setDisableNetworking(argv['disableNetworking']);
