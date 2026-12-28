@@ -75,10 +75,51 @@ Defaults to a local SQLite file so it starts without a database server. Point
 
 ### Editor
 
-```bash
-yarn install
-yarn dev
+Day to day, in PowerShell:
+
+```powershell
+cd d:\Claude\Endocare
+npx electron-vite dev
 ```
+
+The window opens in about 20 seconds. Keep the terminal open; closing it closes
+the app, and Ctrl+C stops it. Edits to the source reload the window live.
+
+#### First time on a machine
+
+`yarn install` alone is not enough. Two things it does not reliably do, and
+both fail in ways that are easy to misread:
+
+```powershell
+yarn install
+
+# 1. The Electron binary. Without it the app cannot start at all:
+#    "Error: Electron uninstall"
+node node_modules/electron/install.js
+
+# 2. FFmpeg. Without it the window opens but nothing works -- no playback
+#    conversion, no black detection, no export.
+node script/downloadFfmpeg.ts win32-x64
+```
+
+The FFmpeg script shells out to `7z`. If 7-Zip is not installed it downloads
+the archive and then fails at extraction, leaving a zip in `ffmpeg/win32-x64/`.
+Extract it with PowerShell instead:
+
+```powershell
+cd ffmpeg\win32-x64
+Expand-Archive -Path ffmpeg-*.zip -DestinationPath . -Force
+New-Item -ItemType Directory -Force -Path lib
+Get-ChildItem ffmpeg-*\bin |
+  Where-Object { $_.Name -match '^(ffmpeg\.exe|ffprobe\.exe|.*\.dll)$' } |
+  ForEach-Object { Move-Item $_.FullName lib\ -Force }
+Remove-Item -Recurse -Force ffmpeg-*
+```
+
+Verify with `.\ffmpeg\win32-x64\lib\ffmpeg.exe -version`.
+
+Note `yarn` may not be on PATH even where it is installed; `npx` is used above
+for that reason.
 
 ### Checks
 
