@@ -6,7 +6,7 @@ import logging
 
 from fastapi import FastAPI
 
-from .api import procedures
+from .api import media, procedures
 from .config import Settings, get_settings
 from .db import Base, get_engine
 
@@ -40,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.dependency_overrides[get_settings] = lambda: settings
 
     app.include_router(procedures.router)
+    app.include_router(media.router)
 
     @app.get("/api/health")
     def health() -> dict[str, object]:

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from .channels import Channel
 
@@ -23,7 +24,9 @@ class StartProcedureRequest(BaseModel):
 
     #: Supplied only by tests and by recovery tooling. Normally the server
     #: stamps the start time, so that two rooms cannot disagree about it.
-    started_at: datetime | None = None
+    #: Must carry a timezone: a naive time makes directory and listing order
+    #: depend on whichever machine recorded it.
+    started_at: AwareDatetime | None = None
 
 
 class ChannelDirs(BaseModel):
@@ -51,3 +54,88 @@ class ProcedureResponse(BaseModel):
     created: bool = True
 
     channels: list[ChannelDirs] = []
+
+
+class RegisterRecordingRequest(BaseModel):
+    """Register a video file that has been (or is being) recorded."""
+
+    channel: Channel
+    #: Name within the channel directory, not a path: the media tree has to be
+    #: relocatable without rewriting rows.
+    file_name: str = Field(min_length=1, max_length=255)
+    #: Timezone required, for the same reason as StartProcedureRequest.
+    started_at: AwareDatetime
+    ended_at: AwareDatetime | None = None
+    duration_seconds: float | None = Field(default=None, ge=0)
+
+
+class RecordingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    procedure_id: str
+    channel: Channel
+    file_name: str
+    started_at: datetime
+    ended_at: datetime | None
+    duration_seconds: float | None
+
+
+class RegisterCaptureRequest(BaseModel):
+    """Register a still frame already written to the channel directory."""
+
+    channel: Channel
+    file_name: str = Field(min_length=1, max_length=255)
+    source_time_seconds: float | None = Field(default=None, ge=0)
+    caption: str | None = None
+    include_in_report: bool = False
+
+
+class UpdateCaptureRequest(BaseModel):
+    """Change the parts of a capture a clinician edits while reporting."""
+
+    caption: str | None = None
+    include_in_report: bool | None = None
+    sort_order: int | None = Field(default=None, ge=0)
+
+
+class CaptureResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    procedure_id: str
+    channel: Channel
+    file_name: str
+    captured_at: datetime
+    source_time_seconds: float | None
+    caption: str | None
+    include_in_report: bool
+    sort_order: int
+
+
+class CutSegmentInput(BaseModel):
+    start_seconds: float = Field(ge=0)
+    end_seconds: float = Field(gt=0)
+    label: str | None = None
+
+
+class ReplaceCutsRequest(BaseModel):
+    """Store the result of one detection run over a recording.
+
+    Replaces only the cuts of the given kind. Re-running black detection must
+    not discard what a clinician marked by hand, and vice versa.
+    """
+
+    kind: Literal["black", "manual"]
+    segments: list[CutSegmentInput]
+
+
+class CutSegmentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    recording_id: str
+    start_seconds: float
+    end_seconds: float
+    kind: str
+    label: str | None
