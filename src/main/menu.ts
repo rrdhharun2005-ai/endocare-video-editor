@@ -415,6 +415,12 @@ export default ({ app, mainWindow, newVersion, isStoreBuild, openExternal }: {
           },
         },
         {
+          label: esc(t('Remove black sections')),
+          click() {
+            mainWindow.webContents.send('removeBlackSections');
+          },
+        },
+        {
           label: esc(t('Detect black scenes')),
           click() {
             mainWindow.webContents.send('detectBlackScenes');

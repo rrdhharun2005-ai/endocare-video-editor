@@ -11,7 +11,7 @@ import { FaLink } from 'react-icons/fa';
 import TextInput from '../components/TextInput';
 import { detectSceneChanges as ffmpegDetectSceneChanges, readFrames, mapTimesToSegments, findKeyframeNearTime } from '../ffmpeg';
 import { getFileSize, shuffleArray } from '../util';
-import { errorToast } from '../swal';
+import getSwal, { errorToast } from '../swal';
 import { createNumSegments as createNumSegmentsDialog, createFixedByteSixedSegments as createFixedByteSixedSegmentsDialog, createRandomSegments as createRandomSegmentsDialog, labelSegmentDialog, askForAlignSegments, selectSegmentsByLabelDialog, askForSegmentDuration, toastError } from '../dialogs';
 import { createSegment, sortSegments, invertSegments, combineOverlappingSegments as combineOverlappingSegments2, combineSelectedSegments as combineSelectedSegments2, isDurationValid, addSegmentColorIndex, filterNonMarkers, makeDurationSegments, isInitialSegment } from '../segments';
 import type { FfmpegDialog } from '../ffmpegParameters';
@@ -33,6 +33,8 @@ import { editSegmentByExpressionHelpUrl, selectSegmentByExpressionHelpUrl } from
 import type { Segment as ScopeSegment } from '../../../common/userTypes';
 import type { FfmpegHwAccel } from '../../../common/types';
 import mainApi from '../mainApi';
+import type { TimeRange } from '../../../common/endocare/blackRanges';
+import { computeKeepRanges, DEFAULT_MIN_BLACK_DURATION, totalDuration } from '../../../common/endocare/blackRanges';
 
 const remote = window.require('@electron/remote');
 const { ffmpeg: { blackDetect, silenceDetect } } = remote.require('./index.js');
@@ -317,6 +319,71 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
     invariant(filePath != null);
     await detectSegments({ name: 'blackScenes', workingText: i18n.t('Detecting black scenes'), errorText: i18n.t('Failed to detect black scenes'), fn: async (onSegmentDetected) => blackDetect({ filePath, streamId: activeVideoStreamIndex, filterOptions, boundingMode: mode === '1', onProgress: setProgress, onSegmentDetected, from: start, to: end, ffmpegHwaccel }) });
   }, [currentCutSegOrWholeTimeline, deleteCurrentCutSeg, showParametersDialog, getFfmpegParameters, setFfmpegParametersForDialog, filePath, detectSegments, activeVideoStreamIndex, setProgress, ffmpegHwaccel]);
+
+  // Endocare: one step from "scope left running on a black screen" to segments
+  // that hold only the useful footage. detectBlackScenes marks the black parts
+  // and leaves the inversion and the export to the operator; this does the whole
+  // thing with no dialog, because it runs between cases with gloves on.
+  const removeBlackSections = useCallback(async () => {
+    if (!filePath || workingRef.current) return;
+
+    const duration = fileDurationNonZero;
+    const { toast } = getSwal();
+    const blackRanges: TimeRange[] = [];
+
+    try {
+      setWorking({ text: i18n.t('Finding black sections') });
+      setProgress(0);
+
+      const { ffmpegArgs } = await blackDetect({
+        filePath,
+        streamId: activeVideoStreamIndex,
+        filterOptions: {
+          black_min_duration: String(DEFAULT_MIN_BLACK_DURATION),
+          picture_black_ratio_th: '0.98',
+          pixel_black_th: '0.10',
+        },
+        boundingMode: true,
+        onProgress: setProgress,
+        onSegmentDetected: ({ start, end }: SegmentBase) => {
+          if (end != null) blackRanges.push({ start, end });
+        },
+        from: 0,
+        to: duration,
+        ffmpegHwaccel,
+      });
+      appendFfmpegCommandLog(ffmpegArgs);
+
+      if (blackRanges.length === 0) {
+        toast.fire({ icon: 'info', text: i18n.t('No black sections found. Nothing to remove.') });
+        return;
+      }
+
+      const keep = computeKeepRanges(blackRanges, duration);
+
+      // Refuse rather than hand back an empty timeline that looks like a crash.
+      if (keep.length === 0) {
+        throw new UserFacingError(i18n.t('Every part of this video is black. Nothing would be left to keep.'));
+      }
+
+      loadCutSegments({ segments: keep, append: false, clampDuration: duration });
+      seekAbs(keep[0]!.start);
+
+      const removed = duration - totalDuration(keep);
+      toast.fire({
+        icon: 'success',
+        text: i18n.t('Removed {{removed}} s of black in {{count}} place(s). Export to write the result.', {
+          removed: Math.round(removed),
+          count: blackRanges.length,
+        }),
+      });
+    } catch (err) {
+      if (!(err instanceof Error && err.name === 'AbortError')) handleError({ err, title: i18n.t('Failed to remove black sections') });
+    } finally {
+      setWorking(undefined);
+      setProgress(undefined);
+    }
+  }, [filePath, workingRef, fileDurationNonZero, setWorking, setProgress, activeVideoStreamIndex, ffmpegHwaccel, appendFfmpegCommandLog, loadCutSegments, seekAbs, handleError]);
 
   const detectSilentScenes = useCallback(async () => {
     const { start, end } = currentCutSegOrWholeTimeline;
@@ -964,6 +1031,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
     createSegmentsFromKeyframes,
     shuffleSegments,
     detectBlackScenes,
+    removeBlackSections,
     detectSilentScenes,
     detectSceneChanges,
     removeSegment,

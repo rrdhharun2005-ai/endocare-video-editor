@@ -459,6 +459,10 @@ const KeyboardShortcuts = memo(({
         name: t('Create random segments'),
         category: segmentsAndCutpointsCategory,
       },
+      removeBlackSections: {
+        name: t('Remove black sections'),
+        category: segmentsAndCutpointsCategory,
+      },
       detectBlackScenes: {
         name: t('Detect black scenes'),
         category: segmentsAndCutpointsCategory,
