@@ -34,6 +34,7 @@ import MediaSourcePlayer from './MediaSourcePlayer';
 import TopMenu from './TopMenu';
 import ProcedureBar from './endocare/ProcedureBar';
 import useProcedureLaunch from './endocare/useProcedureLaunch';
+import useProcedureOutputDir from './endocare/useProcedureOutputDir';
 import LastCommands from './LastCommands';
 import StreamsSelector from './StreamsSelector';
 import SegmentList from './SegmentList';
@@ -218,6 +219,7 @@ function App() {
   // `recording` stays false until the channel recorder exists; until then a
   // launch never has to guard against interrupting one.
   const procedureLaunch = useProcedureLaunch();
+  useProcedureOutputDir({ storagePath: procedureLaunch.procedure?.storagePath, setCustomOutDir });
 
   const { videoRef, videoContainerRef, playbackRate, setPlaybackRate, outputPlaybackRate, setOutputPlaybackRate, commandedTime, seekAbs, playingRef, getRelevantTime, setPlaying, onSeeked, relevantTime, onStartPlaying, setCommandedTime, setOutputPlaybackRateState, commandedTimeRef, onStopPlaying, onVideoAbort, playerTime, setPlayerTime, playbackMode, setPlaybackMode, playbackModeRef, playing, play, pause, seekRel } = useVideo({ filePath });
   const { timecodePlaceholder, formatTimecode, parseTimecode, getFrameCount, promptTimecode } = useTimecode({ detectedFps, timecodeFormat, showGenericDialog });
