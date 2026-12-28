@@ -1601,6 +1601,15 @@ function App() {
   }, [detectedFps, findNearestKeyFrameTime, getRelevantTime, seekAbs]);
 
   const onTimelineWheel = useTimelineScroll({ wheelSensitivity, mouseWheelZoomModifierKey, mouseWheelFrameSeekModifierKey, mouseWheelKeyframeSeekModifierKey, invertTimelineScroll, zoomRel, seekRel, shortStep, seekClosestKeyframe });
+  // Undo, redo, autocut and a useful seek step, for the on-screen controls.
+  const endocareBottomBar = useMemo(() => ({
+    seekRelSeconds: (seconds: number) => seekRel(seconds),
+    undo: () => cutSegmentsHistory.back(),
+    redo: () => cutSegmentsHistory.forward(),
+    canUndo: cutSegmentsHistory.position > 0,
+    canRedo: cutSegmentsHistory.position < cutSegmentsHistory.history.length - 1,
+    removeBlackSections,
+  }), [seekRel, cutSegmentsHistory, removeBlackSections]);
 
   const seekAccelerationRef = useRef(1);
 
@@ -2796,6 +2805,7 @@ function App() {
                     playing={playing}
                     shortStep={shortStep}
                     seekClosestKeyframe={seekClosestKeyframe}
+                    endocare={endocareBottomBar}
                     togglePlay={togglePlay}
                     showThumbnails={showThumbnails}
                     toggleShowThumbnails={toggleShowThumbnails}

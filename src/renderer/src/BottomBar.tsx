@@ -4,10 +4,12 @@ import { motion } from 'motion/react';
 import { MdRotate90DegreesCcw } from 'react-icons/md';
 import { useTranslation } from 'react-i18next';
 import { IoIosCamera, IoMdKey, IoMdSpeedometer } from 'react-icons/io';
-import { FaYinYang, FaTrashAlt, FaStepBackward, FaStepForward, FaCaretLeft, FaCaretRight, FaPause, FaPlay, FaImages, FaKey, FaExclamationTriangle } from 'react-icons/fa';
+import { FaYinYang, FaTrashAlt, FaStepBackward, FaStepForward, FaCaretLeft, FaCaretRight, FaPause, FaPlay, FaImages, FaKey, FaExclamationTriangle, FaUndo, FaRedo, FaMagic } from 'react-icons/fa';
 import { GiSoundWaves } from 'react-icons/gi';
 // import useTraceUpdate from 'use-trace-update';
 import invariant from 'tiny-invariant';
+
+import { reviewSeekSeconds } from '../../common/endocare/review.js';
 
 import { primaryTextColor, primaryColor, darkModeTransition, dangerColor } from './colors';
 import SegmentCutpointButton from './components/SegmentCutpointButton';
@@ -284,14 +286,23 @@ function BottomBar({
   seekAbs, currentSegIndexSafe, cutSegments, currentCutSeg, setCutStart, setCutEnd,
   setCurrentSegIndex,
   jumpTimelineStart, jumpTimelineEnd, jumpCutEnd, jumpCutStart, startTimeOffset, setCutTime,
-  playing, shortStep, togglePlay, toggleLoopSelectedSegments, hasAudio,
+  playing, togglePlay, toggleLoopSelectedSegments, hasAudio,
   keyframesEnabled, toggleShowKeyframes, seekClosestKeyframe, detectedFps, isFileOpened, selectedSegments,
   darkMode,
   toggleShowThumbnails, toggleWaveformMode, waveformMode, showThumbnails,
   outputPlaybackRate, setOutputPlaybackRate,
   formatTimecode, parseTimecode, playbackRate,
   currentFrame, playbackMode, displayTime, fileDurationNonZero, getFrameCount,
+  endocare,
 }: {
+  endocare: {
+    seekRelSeconds: (seconds: number) => void,
+    undo: () => void,
+    redo: () => void,
+    canUndo: boolean,
+    canRedo: boolean,
+    removeBlackSections: () => void,
+  },
   zoom: number,
   setZoom: (fn: (z: number) => number) => void,
   timelineToggleComfortZoom: () => void,
@@ -476,6 +487,39 @@ function BottomBar({
           )}
         </div>
 
+        {/*
+          Endocare: undo, redo and autocut on screen. Upstream leaves undo in
+          the Edit menu and autocut in the Tools menu; neither is a reasonable
+          place for them when a doctor has just autocut the wrong thing in the
+          middle of a list.
+        */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginLeft: 8 }}>
+          <FaUndo
+            size={14}
+            role="button"
+            aria-disabled={!endocare.canUndo}
+            title={t('Undo')}
+            style={{ flexShrink: 0, padding: '.35em', opacity: endocare.canUndo ? 1 : 0.3, cursor: endocare.canUndo ? 'pointer' : 'default' }}
+            onClick={() => endocare.canUndo && endocare.undo()}
+          />
+          <FaRedo
+            size={14}
+            role="button"
+            aria-disabled={!endocare.canRedo}
+            title={t('Redo')}
+            style={{ flexShrink: 0, padding: '.35em', opacity: endocare.canRedo ? 1 : 0.3, cursor: endocare.canRedo ? 'pointer' : 'default' }}
+            onClick={() => endocare.canRedo && endocare.redo()}
+          />
+          <FaMagic
+            size={14}
+            role="button"
+            aria-disabled={!isFileOpened}
+            title={t('Remove black sections')}
+            style={{ flexShrink: 0, padding: '.35em', marginLeft: 4, opacity: isFileOpened ? 1 : 0.3, cursor: isFileOpened ? 'pointer' : 'default', color: isFileOpened ? primaryTextColor : undefined }}
+            onClick={() => isFileOpened && endocare.removeBlackSections()}
+          />
+        </div>
+
         <div style={{ flexGrow: 1 }} />
 
         {!simpleMode && (
@@ -513,8 +557,8 @@ function BottomBar({
             style={{ flexShrink: 0, marginLeft: -6, marginRight: -4 }}
             size={28}
             role="button"
-            title={actionTitle(t('One frame back'), 'seekPreviousFrame')}
-            onClick={() => shortStep(-1)}
+            title={t('Back {{seconds}} seconds', { seconds: reviewSeekSeconds })}
+            onClick={() => endocare.seekRelSeconds(-reviewSeekSeconds)}
           />
         )}
 
@@ -527,8 +571,8 @@ function BottomBar({
             style={{ flexShrink: 0, marginRight: -6, marginLeft: -4 }}
             size={28}
             role="button"
-            title={actionTitle(t('One frame forward'), 'seekNextFrame')}
-            onClick={() => shortStep(1)}
+            title={t('Forward {{seconds}} seconds', { seconds: reviewSeekSeconds })}
+            onClick={() => endocare.seekRelSeconds(reviewSeekSeconds)}
           />
         )}
 
