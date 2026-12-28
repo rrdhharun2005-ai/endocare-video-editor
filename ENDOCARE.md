@@ -121,6 +121,30 @@ Verify with `.\ffmpeg\win32-x64\lib\ffmpeg.exe -version`.
 Note `yarn` may not be on PATH even where it is installed; `npx` is used above
 for that reason.
 
+### A clickable app, for testing
+
+Builds an unpacked app and leaves it in `dist/win-unpacked/`. There is no
+installer and nothing to uninstall.
+
+```powershell
+npx electron-vite build
+npx electron-builder --win --dir --x64
+```
+
+Or `npm run pack-local`, which does both.
+
+**Updating it: just run that again.** It overwrites `dist/win-unpacked/` in
+place, so a desktop shortcut to
+`dist\win-unpacked\ENDOCARE Video Editor.exe` keeps working and always
+points at the newest build. Close the app first, or Windows will refuse to
+overwrite the running exe.
+
+It takes about a minute and the folder is ~1 GB, which is normal: it contains
+its own copy of Chromium and FFmpeg. `dist/` is gitignored.
+
+Not signed, so Windows SmartScreen may warn on first run. Fine for testing
+inside the organisation; a real handover needs a signed installer.
+
 ### Checks
 
 ```bash
