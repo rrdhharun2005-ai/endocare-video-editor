@@ -22,3 +22,8 @@ node_modules
 /common-ts-dist
 
 tsconfig.*.tsbuildinfo
+# Endocare
+backend/.venv/
+backend/**/__pycache__/
+backend/.pytest_cache/
+*.env
