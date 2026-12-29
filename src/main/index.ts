@@ -34,9 +34,7 @@ import { appName } from './common.js';
 import attachContextMenu from './contextMenu.js';
 import HttpServer from './httpServer.js';
 import isDev from './isDev.js';
-import isStoreBuild from './isStoreBuild.js';
 import { getAboutPanelOptions } from './aboutPanel.js';
-import { checkNewVersion } from './updateChecker.js';
 import * as i18nCommon from './i18nCommon.js';
 import './i18n.js';
 import type { ApiActionRequest, Config } from '../common/types.js';
@@ -78,7 +76,6 @@ let mainWindow: BrowserWindow | null;
 
 let askBeforeClose = false;
 let rendererReady = false;
-let newVersion: string | undefined;
 
 const openFiles = (paths: string[]) => mainWindow!.webContents.send('openFiles', paths);
 const openProcedure = (request: ProcedureLaunchRequest) => mainWindow!.webContents.send('endocareOpenProcedure', request);
@@ -244,7 +241,7 @@ async function openExternal(url: string) {
 
 function updateMenu() {
   assert.ok(mainWindow);
-  menu({ app, mainWindow, newVersion, isStoreBuild, openExternal });
+  menu({ app, mainWindow, openExternal });
 }
 
 async function changeLanguage(language: string | null) {
@@ -324,7 +321,7 @@ const readyPromise = app.whenReady();
 
 async function init() {
   try {
-    logger.info('LosslessCut version', app.getVersion(), { isDev });
+    logger.info(`${appName} version`, app.getVersion(), { isDev });
     await configStore.init({ customConfigDir: argv['configDir'] });
     logger.info('Initialized config store');
 
@@ -473,13 +470,14 @@ async function init() {
     // will also updateMenu and set about panel options
     await changeLanguage(language);
 
-    const enableUpdateCheck = configStore.get('enableUpdateCheck');
-
-    if (!hasDisabledNetworking() && enableUpdateCheck && !isStoreBuild) {
-      newVersion = await checkNewVersion();
-      // newVersion = '1.2.3';
-      if (newVersion) updateMenu();
-    }
+    /*
+      Endocare: the upstream update check is gone, not merely defaulted off.
+      It contacts GitHub on every launch, which is an outbound connection a
+      hospital network has not approved, and the release it finds is
+      LosslessCut's, not this app's. Turning the default off was not enough:
+      `enableUpdateCheck` is persisted in the config store, so every install
+      that had already run kept checking.
+    */
   } catch (err) {
     logger.error('Failed to initialize', err);
   }

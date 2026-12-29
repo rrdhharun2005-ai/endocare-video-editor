@@ -6,16 +6,17 @@ import { t } from 'i18next';
 import { appName, copyrightYear } from './common.js';
 import { isLinux } from './util.js';
 import isStoreBuild from './isStoreBuild.js';
-import { githubUrl, homepageUrl } from '../common/constants.js';
 
 
 export function getAboutPanelOptions() {
   const appVersion = app.getVersion();
 
   const aboutPanelLines = [
-    isStoreBuild ? homepageUrl : githubUrl,
-    '',
-    `${t('Copyright')} © 2016-${copyrightYear} Mikael Finstad ❤️ 🇳🇴`,
+    // Endocare: the upstream project URL and the decoration on the copyright
+    // line are gone; this is an internal hospital tool, not the LosslessCut
+    // product. The copyright itself and the modification notice below are
+    // required by GPL-2.0-only and must stay.
+    `${t('Copyright')} © 2016-${copyrightYear} Mikael Finstad`,
     '',
     // GPL-2.0-only requires that modified versions say so, and the upstream
     // copyright above must stay. Do not remove either line.

@@ -36,6 +36,9 @@ export const commonI18nOptions: InitOptions = {
   // Maybe do something like this: https://stackoverflow.com/a/19405314/6519037
   keySeparator: false,
   nsSeparator: false,
+
+  // Endocare: rewrites the upstream product name in translated strings.
+  postProcess: 'endocareBrand',
 };
 
 export const loadPath = (lng: SupportedLanguage, ns: string) => getLangPath(`${mapLang(lng)}/${ns}.json`);

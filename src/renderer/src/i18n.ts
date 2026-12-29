@@ -2,6 +2,8 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { brandPostProcessor } from '../../common/endocare/brand';
+
 const Backend = window.require('i18next-fs-backend');
 
 const remote = window.require('@electron/remote');
@@ -17,6 +19,7 @@ i18n
   .use(Backend)
   .use({ type: 'languageDetector', async: false, detect: () => app.getLocale() })
   .use(initReactI18next)
+  .use(brandPostProcessor)
   // See also i18next.config.base.ts
   .init({
     ...commonI18nOptions,

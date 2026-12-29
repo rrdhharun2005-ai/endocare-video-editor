@@ -156,7 +156,11 @@ const defaults: Config = {
   captureFrameQuality: 0.95,
   captureFrameFileNameFormat: 'timestamp',
   enableNativeHevc: true,
-  enableUpdateCheck: true,
+  // Endocare: off by default. Upstream checks GitHub for a new LosslessCut
+  // release on every launch, which is an unapproved outbound connection on a
+  // hospital network, and puts a "New version!" item in the menu bar whose
+  // download is LosslessCut, not this app.
+  enableUpdateCheck: false,
   cleanupChoices: {
     trashTmpFiles: true, askForCleanup: true, closeFile: true, cleanupAfterExport: false,
   },

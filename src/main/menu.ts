@@ -3,7 +3,7 @@ import type { BrowserWindow, MenuItem, MenuItemConstructorOptions } from 'electr
 import electron from 'electron';
 import { t } from 'i18next';
 
-import { homepageUrl, getReleaseUrl, licensesUrl, thanksUrl, usageUrl, faqUrl, troubleshootingUrl, featureRequestUrl, githubUrl } from '../common/constants.js';
+import { licensesUrl } from '../common/constants.js';
 import { logFilePath } from './logger.js';
 import { getConfigPath } from './configStore.js';
 import devirtualizePath from './devirtualizePath.js';
@@ -15,11 +15,9 @@ const esc = (val: string) => val.replaceAll('&', '&&');
 
 const { Menu } = electron;
 
-export default ({ app, mainWindow, newVersion, isStoreBuild, openExternal }: {
+export default ({ app, mainWindow, openExternal }: {
   app: Electron.App,
   mainWindow: BrowserWindow,
-  newVersion?: string | undefined,
-  isStoreBuild: boolean,
   openExternal: (url: string) => void,
 }) => {
   // todo TS mainWindow.webContents.send
@@ -456,41 +454,20 @@ export default ({ app, mainWindow, newVersion, isStoreBuild, openExternal }: {
       role: 'help',
       label: esc(t('Help')),
       submenu: [
-        {
-          label: esc(t('How to use')),
-          click() { openExternal(usageUrl); },
-        },
-        {
-          label: esc(t('FAQ')),
-          click() { openExternal(faqUrl); },
-        },
-        {
-          label: esc(t('Troubleshooting')),
-          click() { openExternal(troubleshootingUrl); },
-        },
+        /*
+          Endocare: upstream's help items all point at the LosslessCut
+          project -- its docs, homepage, issue tracker, donation page and
+          repository. None of them describe this app, and a donation prompt
+          has no place in a hospital. What stays is what someone supporting
+          a clinician actually needs: the shortcut list, the config and log
+          files, the licences and the About panel.
+        */
         {
           label: esc(t('Keyboard & mouse shortcuts')),
           click() {
             mainWindow.webContents.send('toggleKeyboardShortcuts');
           },
         },
-        {
-          label: esc(t('Learn More')),
-          click() { openExternal(homepageUrl); },
-        },
-        { type: 'separator' },
-        {
-          label: esc(t('Report an error')),
-          click() { mainWindow.webContents.send('openSendReportDialog'); },
-        },
-        {
-          label: esc(t('Feature request')),
-          click() { openExternal(featureRequestUrl); },
-        },
-        ...(!isStoreBuild ? [{
-          label: esc(`${t('Donate')} ❤️`),
-          click() { openExternal(thanksUrl); },
-        }] : []),
         { type: 'separator' },
         {
           label: esc(t('Configuration file')),
@@ -501,10 +478,6 @@ export default ({ app, mainWindow, newVersion, isStoreBuild, openExternal }: {
           click() { electron.shell.openPath(devirtualizePath(logFilePath)); },
         },
         { type: 'separator' },
-        {
-          label: esc(t('Source code')),
-          click() { openExternal(githubUrl); },
-        },
         {
           label: esc(t('Licenses')),
           click() { openExternal(licensesUrl); },
@@ -517,17 +490,11 @@ export default ({ app, mainWindow, newVersion, isStoreBuild, openExternal }: {
     },
   ];
 
-  if (!isStoreBuild && newVersion) {
-    menu.push({
-      label: esc(t('New version!')),
-      submenu: [
-        {
-          label: esc(t('Download {{version}}', { version: newVersion })),
-          click() { openExternal(getReleaseUrl(newVersion)); },
-        },
-      ],
-    });
-  }
+  /*
+    Endocare: upstream offers a "New version!" download here. That download is
+    LosslessCut, not this app, so a clinician following it would replace their
+    editor with an unrelated program. The update check is also off by default.
+  */
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
 };
