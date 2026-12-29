@@ -466,22 +466,18 @@ function BottomBar({
                   onClick={() => toggleWaveformMode()}
                 />
               )}
+              {/*
+                The keyframe toggle used to sit here too. It now lives in the
+                always-visible group below, so having it here as well put two
+                identical key icons side by side in the advanced view.
+              */}
               {hasVideo && (
-                <>
-                  <FaImages
-                    style={{ fontSize: '1.1em', padding: '0 .2em', color: showThumbnails ? primaryTextColor : undefined }}
-                    role="button"
-                    title={actionTitle(t('Show thumbnails'), 'toggleShowThumbnails')}
-                    onClick={toggleShowThumbnails}
-                  />
-
-                  <FaKey
-                    style={{ fontSize: '1em', padding: '0 .2em', color: keyframesEnabled ? primaryTextColor : undefined }}
-                    role="button"
-                    title={actionTitle(t('Show keyframes'), 'toggleShowKeyframes')}
-                    onClick={toggleShowKeyframes}
-                  />
-                </>
+                <FaImages
+                  style={{ fontSize: '1.1em', padding: '0 .2em', color: showThumbnails ? primaryTextColor : undefined }}
+                  role="button"
+                  title={actionTitle(t('Show thumbnails'), 'toggleShowThumbnails')}
+                  onClick={toggleShowThumbnails}
+                />
               )}
             </>
           )}
