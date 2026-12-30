@@ -64,3 +64,12 @@ exactly.
 
 Please send feedback with the name of the file you were working on and what
 you expected to happen.
+
+## Is it safe?
+
+This build makes no network calls of its own. Everything inherited from
+LosslessCut that contacted an outside server has been removed, and that was
+checked on the packaged build rather than only in the source. See
+[SECURITY.md](SECURITY.md), which also lists what is still open — chief among
+it, the backend has no authentication yet and must stay on this machine.
+
