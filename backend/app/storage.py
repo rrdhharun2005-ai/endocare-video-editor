@@ -90,9 +90,17 @@ def patient_dir_name(mrn: str, display_name: str | None = None) -> str:
             f"MRN {mrn!r} contains no characters usable in a directory name"
         )
 
-    # Many HIS systems already prefix the MRN, which would otherwise produce
-    # a directory called "mrn-mrn-000123". These folders get browsed by hand.
-    stem = mrn_slug if mrn_slug.startswith("mrn-") else f"mrn-{mrn_slug}"
+    # Many HIS systems already prefix the MRN, which would otherwise produce a
+    # directory called "mrn-mrn-000123". These folders get browsed by hand.
+    # The prefix is stripped whether or not a separator follows it, because
+    # "MRN-000123" and "MRN000123" are both spellings a HIS sends, and the
+    # slug alphabet has already dropped any other separator.
+    stem_slug = re.sub(r"^mrn-?", "", mrn_slug)
+    if not stem_slug:
+        raise UnsafePathError(
+            f"MRN {mrn!r} is only the prefix, with no identifier after it"
+        )
+    stem = f"mrn-{stem_slug}"
 
     name_slug = slugify(display_name or "", max_length=40)
     return f"{stem}__{name_slug}" if name_slug else stem

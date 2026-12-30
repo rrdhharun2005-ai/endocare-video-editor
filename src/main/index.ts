@@ -537,8 +537,12 @@ app.addListener('remote-require', (event: { returnValue: RemoteApiLegacy }, _web
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ipcMain.handle('__electron_rpc__', async (_event, method: keyof RemoteApi, args: any[]) => {
+  // hasOwn, not a plain lookup: a plain lookup also finds inherited names such
+  // as `constructor` or `toString`, which would then be called with whatever
+  // arguments the caller passed.
+  assert.ok(Object.hasOwn(remoteApi, method), `Unknown API method: ${String(method)}`);
   const fn = remoteApi[method];
-  assert.ok(fn, `Unknown API method: ${method}`);
+  assert.ok(typeof fn === 'function', `Not a callable API method: ${String(method)}`);
   // @ts-expect-error don't know how to type
   return fn(...args);
 });

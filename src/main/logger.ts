@@ -6,6 +6,8 @@ import { join } from 'node:path';
 // eslint-disable-next-line import-js/no-extraneous-dependencies
 import type { TransformableInfo } from 'logform';
 
+import { redactPatientIdentifiers } from './endocare/redact.js';
+
 
 // https://mifi.no/blog/winston-electron-logger/
 
@@ -25,7 +27,10 @@ const createLogger = () => winston.createLogger({
   format: winston.format.combine(
     winston.format.timestamp(),
     combineMessageAndSplat(),
-    winston.format.printf((info) => `${info['timestamp']} ${info.level}: ${info.message}`),
+    // Redact last, after splat has been folded into the message, so that a
+    // patient directory passed as an argument is caught as well as one
+    // written into the message itself. Both transports go through this.
+    winston.format.printf((info) => redactPatientIdentifiers(`${info['timestamp']} ${info.level}: ${info.message}`)),
   ),
 });
 

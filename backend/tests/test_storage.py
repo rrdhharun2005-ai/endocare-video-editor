@@ -72,6 +72,24 @@ class TestPatientDirName:
     def test_blank_name_does_not_leave_a_dangling_separator(self):
         assert patient_dir_name("000123", "///") == "mrn-000123"
 
+    def test_does_not_repeat_a_prefix_the_his_already_sent(self):
+        # Seen from a real launch URL: patientId "MRN987654" produced
+        # "mrn-mrn987654", which looks like a bug to anyone browsing storage.
+        assert patient_dir_name("MRN987654") == "mrn-987654"
+        assert patient_dir_name("MRN-000123") == "mrn-000123"
+        assert patient_dir_name("mrn000123") == "mrn-000123"
+
+    def test_an_mrn_that_is_only_the_prefix_is_refused(self):
+        # Rather than silently creating a directory called "mrn-".
+        with pytest.raises(UnsafePathError):
+            patient_dir_name("MRN")
+        with pytest.raises(UnsafePathError):
+            patient_dir_name("mrn-")
+
+    def test_an_mrn_that_merely_starts_with_those_letters_is_kept(self):
+        # "mrnx" is not a prefix, it is an identifier.
+        assert patient_dir_name("mrnx1") == "mrn-x1"
+
     def test_same_patient_keeps_one_dir_when_the_name_is_corrected(self):
         # A spelling fix must not orphan the media already recorded.
         before = patient_dir_name("000123", "Jhon Doe")

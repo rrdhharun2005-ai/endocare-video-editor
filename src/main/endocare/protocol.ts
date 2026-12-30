@@ -72,12 +72,12 @@ function dispatch(url: string, options: ProtocolHandlerOptions): void {
   try {
     const request = parseLaunchUrl(url);
 
-    // Deliberately logs the identifiers but not the patient name, so the
-    // handoff can be traced without writing names into application logs.
-    logger.info('Launch request', {
-      orderId: request.orderId,
-      patientId: request.patientId,
-    });
+    // Only the order id. That is enough to trace a handoff end to end, and
+    // it is what the parent app's report is keyed on. The patient id is the
+    // MRN and the name is the name: neither adds anything to a trace, and
+    // the log is a plain file in the user's profile that is read by whoever
+    // has the machine and attached to support reports.
+    logger.info('Launch request', { orderId: request.orderId });
 
     options.onLaunch(request);
   } catch (err) {

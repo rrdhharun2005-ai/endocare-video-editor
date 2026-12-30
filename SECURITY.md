@@ -56,6 +56,35 @@ Thirteen tests cover both, including the tricks that defeat a naive check:
 `https://github.com@evil.example/`, `https://github.com.evil.example/`,
 `javascript:`, `data:` and `file:` URLs.
 
+## Patient data in the application log
+
+Every ffmpeg and ffprobe command line is logged with its arguments, and the
+launch URL from the parent app is logged before anything parses it. Both
+carry patient identifiers: the folder names are built from the MRN, and the
+URL has the MRN and the patient's name in its query. The log is a plain file
+in the user's profile, readable by anyone with the machine.
+
+The log is too useful to drop, so the identifiers are removed from it as it
+is written, in `src/main/endocare/redact.ts`:
+
+  - a patient directory becomes `mrn-[redacted]`, leaving the rest of the
+    path, the channel and the file name intact,
+  - `patientId=` and `patientName=` in a URL keep their names and lose their
+    values, while `orderId=` survives so a handoff can still be traced.
+
+It is applied in the logger's formatter, so both the file and the console go
+through it and a new log call cannot miss it. Fifteen tests cover it.
+
+The second of those two leaks was found by reading a real log after a real
+launch, not by a test: the handler that logged the *parsed* request was
+careful to leave the name out, while the one that logged raw arguments one
+line above printed the lot. Worth remembering when reviewing this kind of
+thing -- the careful-looking code was not where the problem was.
+
+**Logs written before 30 December 2026 still contain identifiers in clear.**
+Delete `%APPDATA%\ENDOCARE Video Editor\app.log` on any machine that has run
+an earlier build.
+
 ## Still open
 
 These are real and not yet fixed. They are listed here so nobody assumes
