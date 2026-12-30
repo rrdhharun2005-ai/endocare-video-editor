@@ -549,21 +549,6 @@ export async function askForPlaybackRate({ detectedFps, outputPlaybackRate }: { 
   return parseValue(value);
 }
 
-export async function promptDownloadMediaUrl(outPath: string) {
-  const { value } = await getSwal().Swal.fire<string>({
-    title: i18n.t('Open media from URL'),
-    input: 'text',
-    inputPlaceholder: 'https://example.com/video.m3u8',
-    text: i18n.t('Losslessly download a whole media file from the specified URL, mux it into an mkv file and open it in LosslessCut. This can be useful if you need to download a video from a website, e.g. a HLS streaming video. For example in Chrome you can open Developer Tools and view the network traffic, find the playlist (e.g. m3u8) and copy paste its URL here.'),
-    showCancelButton: true,
-  });
-
-  if (!value) return false;
-
-  await mainApi.downloadMediaUrl(value, outPath);
-  return true;
-}
-
 
 export async function deleteFiles({ paths, deleteIfTrashFails, signal }: { paths: string[], deleteIfTrashFails?: boolean | undefined, signal: AbortSignal }) {
   const failedToTrashFiles: string[] = [];

@@ -32,7 +32,6 @@ import type { LossyMode } from '../../../main';
 import AnimatedTr from './AnimatedTr';
 import type { Frame } from '../ffmpeg';
 import type { FindNearestKeyframeTime } from '../hooks/useKeyframes';
-import { troubleshootingUrl } from '../../../common/constants';
 import OutDirSelector from './OutDirSelector';
 import mainApi from '../mainApi';
 
@@ -248,7 +247,7 @@ function ExportConfirm({
         generic.push({ warning: true, text: t('Adjusting the output FPS and cutting at the same time will cause incorrect cuts. Consider instead doing it in two separate steps.') });
       }
       if (keyframesEnabled && haveSegmentWithProblematicKeyframe) {
-        generic.push({ warning: true, text: t('A segment may result in an unexpectedly long output file length after exporting, because your video file doesn\'t have any keyframes near the start time of the segment you\'re trying to cut.'), url: troubleshootingUrl });
+        generic.push({ warning: true, text: t('A segment may result in an unexpectedly long output file length after exporting, because your video file doesn\'t have any keyframes near the start time of the segment you\'re trying to cut.') });
       }
     }
 

@@ -11,8 +11,7 @@ import debounce from 'lodash/debounce.js';
 import yargsParser from 'yargs-parser';
 import JSON5 from 'json5';
 import remote from '@electron/remote/main/index.js';
-import { readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { stat } from 'node:fs/promises';
 import assert from 'node:assert';
 import timers from 'node:timers/promises';
 import { z } from 'zod';
@@ -20,19 +19,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import electronUnhandled from 'electron-unhandled';
 import { fileTypeFromFile } from 'file-type';
 import type { Asyncify } from 'type-fest';
-// eslint-disable-next-line import-js/no-extraneous-dependencies
-import { downloadChromeExtension } from 'electron-devtools-installer/dist/downloadChromeExtension.js';
 import mitt from 'mitt';
 
 import logger from './logger.js';
 import { handleSecondInstance, handleStartup, registerProtocol } from './endocare/protocol.js';
+import { applyWindowHardening, isAllowedExternalUrl, registerProcessHardening } from './endocare/hardening.js';
 import type { ProcedureLaunchRequest } from '../common/endocare/types.js';
 import menu from './menu.js';
 import * as configStore from './configStore.js';
 import { isLinux, isWindows, isMac, platform, arch, pathExists, resolveCliFileArgs, parseCliKeyboardActionArgs, parseSettingsJson } from './util.js';
 import { appName } from './common.js';
 import attachContextMenu from './contextMenu.js';
-import HttpServer from './httpServer.js';
 import isDev from './isDev.js';
 import { getAboutPanelOptions } from './aboutPanel.js';
 import * as i18nCommon from './i18nCommon.js';
@@ -40,7 +37,6 @@ import './i18n.js';
 import type { ApiActionRequest, Config } from '../common/types.js';
 import * as ffmpeg from './ffmpeg.js';
 import * as compatPlayer from './compatPlayer.js';
-import { downloadMediaUrl } from './ffmpeg.js';
 import { hasDisabledNetworking, setDisableNetworking } from './networking.js';
 
 
@@ -84,15 +80,13 @@ const sendLaunchError = (message: string) => mainWindow!.webContents.send('endoc
 let apiActionRequestsId = 0;
 const apiActionRequests = new Map<number, () => void>();
 
-// Not using installExtension from electron-devtools-installer because it calls deprecated Electron session APIs
-async function installReactDevTools() {
-  const id = 'fmkadmapgofadopljbjfkapdkoienihi';
-  let extensionFolder = await downloadChromeExtension(id);
-  // The downloaded copy is cached forever, so replace it if it's an old Manifest V2 build
-  const { manifest_version: manifestVersion } = JSON.parse(await readFile(join(extensionFolder, 'manifest.json'), 'utf8'));
-  if (manifestVersion < 3) extensionFolder = await downloadChromeExtension(id, { forceDownload: true });
-  return electron.session.defaultSession.extensions.loadExtension(extensionFolder);
-}
+/*
+  Endocare: upstream downloaded the React DevTools extension from Google and
+  loaded it into the app on every dev run. It was guarded to development, so
+  it never ran for a clinician, but it pulled code off the internet into a
+  build of this app and the downloader shipped inside the packaged bundle.
+  Removed; install the extension by hand if it is ever wanted.
+*/
 
 async function sendApiAction(action: string, args?: unknown[]) {
   try {
@@ -119,21 +113,7 @@ ipcMain.on('appEvent', (_e, appEvent: AppEvent) => {
   appEventEmitter.emit('appEvent', appEvent);
 });
 
-async function onAwaitAppEvent(awaitEventName: string, signal: AbortSignal) {
-  return new Promise<AppEvent>((resolve, reject) => {
-    const handler = (appEvent: AppEvent) => {
-      if (appEvent.eventName === awaitEventName) {
-        appEventEmitter.off('appEvent', handler);
-        resolve(appEvent);
-      }
-    };
-    appEventEmitter.on('appEvent', handler);
-    signal.addEventListener('abort', () => {
-      appEventEmitter.off('appEvent', handler);
-      reject(new Error('Aborted'));
-    });
-  });
-}
+// (Upstream awaited app events here for the HTTP API; that API is gone.)
 
 // https://github.com/electron/electron/issues/526#issuecomment-563010533
 function getSavedBounds() {
@@ -183,6 +163,8 @@ function createWindow() {
   if (savedBounds.isMaximized) mainWindow.maximize();
 
   remote.enable(mainWindow.webContents);
+
+  applyWindowHardening(mainWindow, { isDev });
 
   attachContextMenu(mainWindow);
 
@@ -234,6 +216,11 @@ function createWindow() {
 async function openExternal(url: string) {
   if (hasDisabledNetworking()) {
     logger.warn('openExternal blocked because networking is disabled', url);
+    return;
+  }
+  // Deny by default: see allowedExternalHosts in endocare/hardening.ts.
+  if (!isAllowedExternalUrl(url)) {
+    logger.warn('openExternal blocked: not an allowed destination', url);
     return;
   }
   await shell.openExternal(url);
@@ -429,6 +416,7 @@ async function init() {
     configStore.onDidChange('theme', (theme) => { nativeTheme.themeSource = theme; });
     nativeTheme.on('updated', () => mainWindow?.setBackgroundColor(getBackgroundColor()));
 
+    registerProcessHardening();
     registerProtocol();
     // True when the app was started by the parent app's Video Editor button.
     // The URL must then not also be treated as a file path.
@@ -449,22 +437,16 @@ async function init() {
       else logger.error('Invalid --settings-json, ignoring it', z.prettifyError(settings.error));
     }
 
-    const { httpApi } = argv;
+    /*
+      Endocare: upstream could start an HTTP server with --http-api that let
+      anything able to reach the port drive the editor by firing keyboard
+      actions. It was off unless the flag was given and bound to localhost,
+      but this app is driven by the parent app's launch URL and never needed
+      it, and a remote-control surface on a machine holding patient recordings
+      is not worth keeping for a feature nobody here uses. Removed with its
+      express and morgan dependencies.
+    */
 
-    if (httpApi != null) {
-      const port = typeof httpApi === 'number' ? httpApi : 8080;
-      const { startHttpServer } = HttpServer({ port, onKeyboardAction: sendApiAction, onAwaitAppEvent });
-      await startHttpServer();
-      logger.info('HTTP API listening on port', port);
-    }
-
-
-    if (isDev) {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires,global-require,import-js/no-extraneous-dependencies
-      installReactDevTools()
-        .then((extension) => logger.info('Added Extension', extension.name))
-        .catch((err: unknown) => logger.error('Failed to add extension', err));
-    }
 
     createWindow();
     // will also updateMenu and set about panel options
@@ -509,7 +491,6 @@ function sendOsNotification(options: NotificationConstructorOptions) {
 
 const remoteApi = {
   pathExists,
-  downloadMediaUrl,
   fileTypeFromFile,
   focusWindow,
   quitApp,

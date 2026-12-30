@@ -17,7 +17,6 @@ import logger from './logger.js';
 import { parseFfmpegProgressLine } from './progress.js';
 import { formatFfmpegNumber, getFixChannelLayoutFilter, getHwaccelArgs, parseFfprobeDuration } from '../common/util.js';
 import { getFfmpegJpegQuality, parseBlackDetectLine, parseSilenceDetectLine } from './ffmpegUtil.js';
-import { throwIfDisabledNetworking } from './networking.js';
 
 
 // cannot use process.kill: https://github.com/sindresorhus/execa/issues/1177
@@ -718,21 +717,12 @@ export function createMediaSourceProcess({ path, videoStreamIndex, audioStreams,
   return execa(getFfmpegPath(), args, getExecaOptions({ buffer: { stdout: false, stderr: true }, encoding: 'utf8' }));
 }
 
-export async function downloadMediaUrl(url: string, outPath: string) {
-  throwIfDisabledNetworking();
-
-  // User agent taken from https://techblog.willshouse.com/2012/01/03/most-common-user-agents/
-  const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
-  const args = [
-    '-hide_banner', '-loglevel', 'error',
-    '-user_agent', userAgent,
-    '-i', url,
-    '-c', 'copy',
-    outPath,
-  ];
-
-  await runFfmpegProcess(args);
-}
+/*
+  Endocare: upstream could fetch any URL a user typed, through ffmpeg, and mux
+  it into a local file. This app opens recordings from the tower's own storage,
+  so that is a way to pull arbitrary content onto a clinical machine with no
+  use case behind it. Removed.
+*/
 
 // Don't pass complex objects (execa decorated promise) over the bridge (the process). Instead convert it to a normal promise
 export const runFfmpeg = async (...args: Parameters<typeof runFfmpegProcess>) => runFfmpegProcess(...args);

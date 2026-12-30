@@ -81,7 +81,6 @@ import {
   isOutOfSpaceError, readFileSize, readFileSizes, checkFileSizes, setDocumentTitle, readVideoTs, readDirRecursively, getImportProjectType,
   calcShouldShowWaveform, calcShouldShowKeyframes, mediaSourceQualities, isExecaError, getStdioString,
   isMuxNotSupported,
-  getDownloadMediaOutPath,
   isAbortedError,
   shootConfetti,
   isMasBuild,
@@ -97,7 +96,7 @@ import getSwal, { errorToast, showPlaybackFailedMessage } from './swal';
 import { adjustRate } from './util/rate-calculator';
 import { askExtractFramesAsImages } from './dialogs/extractFrames';
 import type { CleanupChoicesType, OpenFileResponse } from './dialogs';
-import { askForOutDir, askForImportChapters, askForFileOpenAction, showDiskFull, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, showMuxNotSupported, promptDownloadMediaUrl, showOutputNotWritable, deleteFiles, mustDisallowVob, toastError } from './dialogs';
+import { askForOutDir, askForImportChapters, askForFileOpenAction, showDiskFull, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, showMuxNotSupported, showOutputNotWritable, deleteFiles, mustDisallowVob, toastError } from './dialogs';
 import { openSendReportDialog } from './reporting';
 import { sortSegments, convertSegmentsToChaptersWithGaps, hasAnySegmentOverlap, isDurationValid, getPlaybackAction, getSegmentTags, filterNonMarkers, isInitialSegment, getExtractedFramesSegPrefix } from './segments';
 import type { GenerateMergedOutFileNamesParams, GeneratedOutFileNames } from './util/outputNameTemplate';
@@ -127,7 +126,6 @@ import ErrorDialog from './components/ErrorDialog';
 import useErrorHandling from './hooks/useErrorHandling';
 import GenericDialog, { useDialog } from './components/GenericDialog';
 import useHtml5ify from './hooks/useHtml5ify';
-import WhatsNew from './components/WhatsNew';
 import mainApi from './mainApi.js';
 import type { AppEvent } from '../../main/index.js';
 import { appName } from '../../main/common.js';
@@ -2064,24 +2062,6 @@ function App() {
     onEditSegmentTags(currentSegIndexSafe);
   }, [currentSegIndexSafe, onEditSegmentTags]);
 
-  const promptDownloadMediaUrlWrapper = useCallback(async () => {
-    try {
-      setWorking({ text: t('Downloading URL') });
-      await withErrorHandling(async () => {
-        const newCustomOutDir = await ensureWritableOutDir({ outDir: customOutDir });
-        if (newCustomOutDir == null) {
-          errorToast(i18n.t('Please select a working directory first'));
-          return;
-        }
-        const outPath = getDownloadMediaOutPath(newCustomOutDir, `downloaded-media-${Date.now()}.mkv`);
-        const downloaded = await promptDownloadMediaUrl(outPath);
-        if (downloaded) await loadMedia({ filePath: outPath });
-      }, i18n.t('Failed to download URL'));
-    } finally {
-      setWorking();
-    }
-  }, [customOutDir, ensureWritableOutDir, loadMedia, setWorking, t, withErrorHandling]);
-
   type MainKeyboardAction = Exclude<KeyboardAction, 'goToTimecodeDirect'>;
 
   const mainActions = useMemo(() => {
@@ -2414,7 +2394,6 @@ function App() {
         // todo separate actions per type and move them into mainActions? https://github.com/mifi/lossless-cut/issues/254#issuecomment-932649424
         importEdlFile,
         exportEdlFile: tryExportEdlFile,
-        promptDownloadMediaUrl: promptDownloadMediaUrlWrapper,
       }).map(([key, fn]) => [
         key,
         async (...args: unknown[]) => {
@@ -2464,7 +2443,7 @@ function App() {
       ipcActions.forEach(([key, action]) => ipcRenderer.off(key, action));
       ipcRenderer.off('apiAction', tryApiAction);
     };
-  }, [checkFileOpened, customOutDir, detectedFps, filePath, getFrameCount, getKeyboardAction, goToTimecodeDirect, handleError, importEdlFile, loadCutSegments, mainActions, promptDownloadMediaUrlWrapper, selectedSegments, toggleKeyboardShortcuts, tryExportEdlFile, userOpenFiles]);
+  }, [checkFileOpened, customOutDir, detectedFps, filePath, getFrameCount, getKeyboardAction, goToTimecodeDirect, handleError, importEdlFile, loadCutSegments, mainActions, selectedSegments, toggleKeyboardShortcuts, tryExportEdlFile, userOpenFiles]);
 
   const handleBatchFilesDrop = useCallback<DragEventHandler<HTMLDivElement>>(async (ev) => {
     ev.preventDefault();
@@ -2908,8 +2887,6 @@ function App() {
                 </AnimatePresence>
 
                 <GenericDialog dialog={genericDialog} onOpenChange={(open) => !open && closeGenericDialog()} />
-
-                <WhatsNew />
 
                 <ErrorDialog error={genericError} onOpenChange={(open) => !open && setGenericError(undefined)} />
               </div>

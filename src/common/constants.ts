@@ -1,22 +1,15 @@
 import { githubUrl } from './links.ts';
-import { getAppLinkUrl, websiteUrl } from './websiteUrls.ts';
 
-export { githubUrl, supportEmail } from './links.ts';
+export { githubUrl } from './links.ts';
 
-export const homepageUrl = `${websiteUrl}/`;
-export const getReleaseUrl = (version: string) => `${githubUrl}/releases/tag/v${version}`;
-export const compareReleasesUrl = (fromVersion: string, toVersion: string) => `${githubUrl}/compare/v${fromVersion}...v${toVersion}`;
-export const licensesUrl = getAppLinkUrl('licenses');
-export const thanksUrl = getAppLinkUrl('thanks');
-export const discussionsUrl = getAppLinkUrl('discussions');
-export const discordUrl = getAppLinkUrl('discord');
-// Link to losslesscut.app pages (and anything that may move) only through websiteUrls.ts, see the rules there.
-export const usageUrl = getAppLinkUrl('usage');
-export const faqUrl = getAppLinkUrl('faq');
-export const featureRequestUrl = getAppLinkUrl('feature-request');
-export const publicBugReportUrl = getAppLinkUrl('bug-report');
-export const troubleshootingUrl = getAppLinkUrl('troubleshooting');
-export const exportedFileNameTemplateHelpUrl = getAppLinkUrl('file-name-template');
-export const selectSegmentByExpressionHelpUrl = getAppLinkUrl('select-segments-by-expression');
-export const editSegmentByExpressionHelpUrl = getAppLinkUrl('edit-segments-by-expression');
-export const changeEnabledStreamsExpressionHelpUrl = getAppLinkUrl('select-tracks-by-expression');
+/*
+  Endocare: upstream routed about a dozen links through losslesscut.app, which
+  redirected them onward, so the destination of a link in the app was decided
+  by a server outside this repository. Those are gone; the only external
+  destination left is the licence text, which the GPL requires us to offer,
+  and it points straight at our own repository.
+
+  Anything added here must also be allowed in main/endocare/hardening.ts, or
+  opening it is refused at runtime.
+*/
+export const licensesUrl = `${githubUrl}/blob/endocare-main/LICENSE`;

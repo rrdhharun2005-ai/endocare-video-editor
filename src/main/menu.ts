@@ -40,12 +40,6 @@ export default ({ app, mainWindow, openExternal }: {
             mainWindow.webContents.send('openDirDialog');
           },
         },
-        {
-          label: esc(t('Open URL')),
-          async click() {
-            mainWindow.webContents.send('promptDownloadMediaUrl');
-          },
-        },
         { type: 'separator' },
         {
           label: esc(t('Close')),
